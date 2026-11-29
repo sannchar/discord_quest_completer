@@ -1,0 +1,19 @@
+[package]
+name = "discord-quest-runner"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow"] }
+native-tls = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+ureq = { version = "2.12", default-features = false, features = ["gzip", "native-tls"] }
+
+[profile.release]
+strip = true
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"

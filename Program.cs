@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Diagnostics;
 using System.Windows.Forms;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace DiscordQuest
 {
@@ -40,7 +41,7 @@ namespace DiscordQuest
         }
     }
 
-    public class MainForm : Form
+    public partial class MainForm : Form
     {
         private ComboBox cbGame;
         private TextBox txtCustom;
@@ -49,7 +50,13 @@ namespace DiscordQuest
         private Label lblHint;
         private ProgressBar progressBar;
         private Button btnAction;
+        private Button btnRefreshGames;
+        private Label lblCatalog;
         private Timer questTimer;
+        private readonly GameCatalog catalog = new GameCatalog(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DiscordQuestRunner", "games.txt"));
+        private readonly HashSet<string> gameTitles = new HashSet<string>(StringComparer.Ordinal);
 
         private bool isRunning = false;
         private Process runningProcess = null;
@@ -59,42 +66,21 @@ namespace DiscordQuest
         public MainForm()
         {
             this.Text = "Discord Quest Runner";
-            this.Size = new Size(480, 560);
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.BackColor = ColorTranslator.FromHtml("#1E1F22");
-            this.ForeColor = ColorTranslator.FromHtml("#F2F3F5");
-
-            // Header
-            Label lblTitle = new Label();
-            lblTitle.Text = "Discord Quest Runner";
-            lblTitle.Font = new Font("Segoe UI", 16, FontStyle.Bold);
-            lblTitle.ForeColor = ColorTranslator.FromHtml("#F2F3F5");
-            lblTitle.Location = new Point(24, 18);
-            lblTitle.Size = new Size(420, 32);
-            this.Controls.Add(lblTitle);
-
-            Label lblSub = new Label();
-            lblSub.Text = "Работает без Python и сторонних библиотек";
-            lblSub.Font = new Font("Segoe UI", 9);
-            lblSub.ForeColor = ColorTranslator.FromHtml("#949BA4");
-            lblSub.Location = new Point(26, 50);
-            lblSub.Size = new Size(420, 20);
-            this.Controls.Add(lblSub);
+            Panel page = CreateWorkspace();
+            page.Controls.Add(TextLabel("Запуск игры", 24, 22, 450, 44, 24, Ink, true));
 
             // Card Panel
             Panel panel = new Panel();
-            panel.BackColor = ColorTranslator.FromHtml("#2B2D31");
-            panel.Location = new Point(24, 78);
+            panel.BackColor = Surface;
+            panel.Location = new Point(24, 112);
             panel.Size = new Size(416, 380);
-            this.Controls.Add(panel);
+            page.Controls.Add(panel);
 
             // Game Selection
             Label lblGame = new Label();
-            lblGame.Text = "ВЫБЕРИТЕ ИГРУ:";
+            lblGame.Text = "Игра";
             lblGame.Font = new Font("Segoe UI", 9, FontStyle.Bold);
-            lblGame.ForeColor = ColorTranslator.FromHtml("#B5BAC1");
+            lblGame.ForeColor = Muted;
             lblGame.Location = new Point(16, 14);
             lblGame.Size = new Size(380, 20);
             panel.Controls.Add(lblGame);
@@ -102,8 +88,9 @@ namespace DiscordQuest
             cbGame = new ComboBox();
             cbGame.DropDownStyle = ComboBoxStyle.DropDown;
             cbGame.Font = new Font("Segoe UI", 11);
-            cbGame.BackColor = ColorTranslator.FromHtml("#313338");
-            cbGame.ForeColor = Color.White;
+            cbGame.BackColor = Raised;
+            cbGame.ForeColor = Ink;
+            cbGame.AccessibleName = "Игра";
             cbGame.Location = new Point(16, 36);
             cbGame.Size = new Size(384, 30);
 
@@ -145,6 +132,23 @@ namespace DiscordQuest
                 }
             }
             cbGame.Items.AddRange(presets.ToArray());
+            foreach (Preset preset in cbGame.Items)
+            {
+                gameTitles.Add(preset.Title);
+            }
+            string catalogStatus = "";
+            try
+            {
+                AddCatalogGames(catalog.Read());
+            }
+            catch (IOException)
+            {
+                catalogStatus = "Не удалось прочитать сохранённый список.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                catalogStatus = "Нет доступа к сохранённому списку.";
+            }
             cbGame.EndUpdate();
 
             cbGame.SelectedIndex = 0;
@@ -153,8 +157,8 @@ namespace DiscordQuest
 
             txtCustom = new TextBox();
             txtCustom.Font = new Font("Segoe UI", 10);
-            txtCustom.BackColor = ColorTranslator.FromHtml("#313338");
-            txtCustom.ForeColor = Color.White;
+            txtCustom.BackColor = Raised;
+            txtCustom.ForeColor = Ink;
             txtCustom.Location = new Point(16, 72);
             txtCustom.Size = new Size(384, 26);
             txtCustom.Text = "game.exe";
@@ -163,7 +167,7 @@ namespace DiscordQuest
 
             // Status Box
             Panel statusBox = new Panel();
-            statusBox.BackColor = ColorTranslator.FromHtml("#1E1F22");
+            statusBox.BackColor = Canvas;
             statusBox.Location = new Point(16, 110);
             statusBox.Size = new Size(384, 170);
             panel.Controls.Add(statusBox);
@@ -206,7 +210,7 @@ namespace DiscordQuest
             btnAction = new Button();
             btnAction.Text = "▶  Запустить квест (16 мин)";
             btnAction.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-            btnAction.BackColor = ColorTranslator.FromHtml("#5865F2");
+            btnAction.BackColor = AccentFill;
             btnAction.ForeColor = Color.White;
             btnAction.FlatStyle = FlatStyle.Flat;
             btnAction.FlatAppearance.BorderSize = 0;
@@ -217,24 +221,67 @@ namespace DiscordQuest
             panel.Controls.Add(btnAction);
 
             // Cleanup button
-            Button btnClean = new Button();
-            btnClean.Text = "Очистить файлы фейк-игр";
-            btnClean.Font = new Font("Segoe UI", 8);
-            btnClean.BackColor = ColorTranslator.FromHtml("#2B2D31");
-            btnClean.ForeColor = ColorTranslator.FromHtml("#949BA4");
-            btnClean.FlatStyle = FlatStyle.Flat;
-            btnClean.FlatAppearance.BorderSize = 0;
-            btnClean.Location = new Point(24, 470);
-            btnClean.Size = new Size(180, 28);
-            btnClean.Cursor = Cursors.Hand;
+            Button btnClean = ActionButton("Очистить файлы игр", new Rectangle(24, 512, 180, 34), false);
             btnClean.Click += BtnClean_Click;
-            this.Controls.Add(btnClean);
+            page.Controls.Add(btnClean);
+
+            btnRefreshGames = ActionButton("Обновить список игр", new Rectangle(230, 512, 210, 34), false);
+            btnRefreshGames.Click += BtnRefreshGames_Click;
+            page.Controls.Add(btnRefreshGames);
+
+            lblCatalog = TextLabel(catalogStatus, 24, 555, 416, 26, 9, Muted);
+            page.Controls.Add(lblCatalog);
 
             questTimer = new Timer();
             questTimer.Interval = 1000;
             questTimer.Tick += QuestTimer_Tick;
 
             this.FormClosing += MainForm_FormClosing;
+        }
+
+        private int AddCatalogGames(IEnumerable<Preset> games)
+        {
+            var additions = new List<Preset>();
+            foreach (Preset game in games)
+            {
+                if (gameTitles.Add(game.Title))
+                {
+                    additions.Add(game);
+                }
+            }
+            cbGame.Items.AddRange(additions.ToArray());
+            return additions.Count;
+        }
+
+        private async void BtnRefreshGames_Click(object sender, EventArgs e)
+        {
+            btnRefreshGames.Enabled = false;
+            lblCatalog.Text = "Загружаю список Discord…";
+            var knownTitles = new HashSet<string>(gameTitles, StringComparer.Ordinal);
+            try
+            {
+                List<Preset> games = await Task.Run(() => catalog.Refresh(knownTitles));
+                if (IsDisposed) return;
+
+                cbGame.BeginUpdate();
+                try
+                {
+                    int added = AddCatalogGames(games);
+                    lblCatalog.Text = added == 0 ? "Новых игр нет." : "Добавлено игр: " + added;
+                }
+                finally
+                {
+                    cbGame.EndUpdate();
+                }
+            }
+            catch (Exception)
+            {
+                if (!IsDisposed) lblCatalog.Text = "Не удалось обновить список. Попробуйте ещё раз.";
+            }
+            finally
+            {
+                if (!IsDisposed) btnRefreshGames.Enabled = true;
+            }
         }
 
         private void CbGame_SelectedIndexChanged(object sender, EventArgs e)
@@ -311,7 +358,8 @@ namespace DiscordQuest
 
             ProcessStartInfo psi = new ProcessStartInfo();
             psi.FileName = targetExe;
-            psi.Arguments = string.Format("/k \"title {0} & echo [Discord Quest] {0} запущена... & echo Окно закроется через 16 минут. & timeout /t {1} & exit\"", gameTitle, totalSeconds);
+            psi.EnvironmentVariables["DISCORD_QUEST_GAME_TITLE"] = gameTitle;
+            psi.Arguments = string.Format("/d /v:on /k \"title !DISCORD_QUEST_GAME_TITLE! & echo [Discord Quest] !DISCORD_QUEST_GAME_TITLE! запущена... & echo Окно закроется через 16 минут. & timeout /t {0} & exit\"", totalSeconds);
             psi.WindowStyle = ProcessWindowStyle.Normal;
             psi.UseShellExecute = false;
 
@@ -376,7 +424,7 @@ namespace DiscordQuest
             }
 
             btnAction.Text = "▶  Запустить квест (16 мин)";
-            btnAction.BackColor = ColorTranslator.FromHtml("#5865F2");
+            btnAction.BackColor = AccentFill;
             cbGame.Enabled = true;
             txtCustom.Enabled = true;
 
