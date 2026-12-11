@@ -12,6 +12,7 @@ use std::{
 
 const BUNDLED_CATALOG: &str = include_str!(concat!(env!("OUT_DIR"), "/game-catalog.txt"));
 const GAME_CATALOG_URL: &str = "https://discord.com/api/v9/applications/detectable";
+const NON_GAME_CATALOG_URL: &str = "https://discord.com/api/v9/applications/non-games/detectable";
 const CACHE_NAME: &str = "rust-game-catalog-v2.txt";
 const INVALID_FILENAME_CHARS: &[char] = &['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 
@@ -502,9 +503,14 @@ fn pick_win32_executable(platforms: Vec<Platform>) -> Option<String> {
 }
 
 fn update_cache() -> Result<Vec<(String, String)>, String> {
-    let games: Vec<Game> = download_json(GAME_CATALOG_URL)?;
+    let (games, non_games): (Vec<Game>, Option<Vec<Game>>) = thread::scope(|scope| {
+        let non_games = scope.spawn(|| download_json::<Vec<Game>>(NON_GAME_CATALOG_URL).ok());
+        let games = download_json::<Vec<Game>>(GAME_CATALOG_URL)?;
+        let non_games = non_games.join().ok().flatten();
+        Ok::<_, String>((games, non_games))
+    })?;
     let mut entries = BTreeMap::new();
-    for game in games {
+    for game in games.into_iter().chain(non_games.into_iter().flatten()) {
         let Some(platforms) = game.executables else {
             continue;
         };

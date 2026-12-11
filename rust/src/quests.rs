@@ -577,10 +577,6 @@ fn parse_quest(entry: &Value, region: Option<&Value>, now: DateTime<Utc>) -> Opt
         return None;
     }
     let config = &entry["config"];
-    // This browser campaign uses the same task type as PC games.
-    if config["application"]["id"] == "1491208267928703226" {
-        return None;
-    }
     let starts: DateTime<Utc> = config["starts_at"].as_str()?.parse().ok()?;
     let ends: DateTime<Utc> = config["expires_at"].as_str()?.parse().ok()?;
     if starts > now || ends <= now {
