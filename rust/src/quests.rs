@@ -152,24 +152,22 @@ pub(crate) struct QuestList {
 }
 
 impl QuestList {
-    pub(crate) fn load() -> Self {
+    pub(crate) fn load(ctx: &egui::Context) -> Self {
         let snapshot: Option<Snapshot> = data_directory()
             .ok()
             .and_then(|folder| fs::read(folder.join(CACHE)).ok())
             .and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        let age = snapshot
-            .as_ref()
-            .and_then(|data| (Utc::now() - data.checked_at).to_std().ok());
-        let wait = age.map_or(Duration::ZERO, |age| REFRESH_INTERVAL.saturating_sub(age));
-        Self {
+        let mut quests = Self {
             snapshot,
             region: read_region(),
             pending: None,
-            next_refresh: Instant::now() + wait,
+            next_refresh: Instant::now(),
             refresh_error: false,
             cache_error: false,
             region_error: false,
-        }
+        };
+        quests.refresh(ctx);
+        quests
     }
 
     fn refresh(&mut self, ctx: &egui::Context) {

@@ -104,7 +104,7 @@ impl Default for CatalogFeedback {
 }
 
 impl GameSearch {
-    pub(crate) fn load() -> Self {
+    pub(crate) fn load(ctx: &egui::Context) -> Self {
         let mut games = Self::default();
         games.merge_lines(BUNDLED_CATALOG.lines());
         if let Ok(folder) = data_directory() {
@@ -113,6 +113,7 @@ impl GameSearch {
             let cached = fs::read_to_string(folder.join(CACHE_NAME)).unwrap_or_default();
             games.merge_lines(cached.lines());
         }
+        games.refresh(ctx);
         games
     }
 
@@ -218,7 +219,7 @@ impl GameSearch {
         self.pending = Some(receive);
     }
 
-    pub(crate) fn show(&mut self, ui: &mut egui::Ui, lang: Lang) -> Option<GameEntry> {
+    pub(crate) fn poll_refresh(&mut self) {
         if let Some(receive) = &self.pending {
             match receive.try_recv() {
                 Ok(Ok(pairs)) => {
@@ -237,7 +238,9 @@ impl GameSearch {
                 Err(TryRecvError::Empty) => {}
             }
         }
+    }
 
+    pub(crate) fn show(&mut self, ui: &mut egui::Ui, lang: Lang) -> Option<GameEntry> {
         ui.horizontal(|ui| {
             ui.heading(RichText::new(lang.pick("Games", "Игры")).size(30.0).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

@@ -49,11 +49,11 @@ fn main() -> eframe::Result {
             style.spacing.item_spacing = Vec2::new(9.0, 9.0);
             cc.egui_ctx.set_style(style);
 
-            let games = GameSearch::load();
+            let games = GameSearch::load(&cc.egui_ctx);
             let default_game = games.default_entry();
             Ok(Box::new(App {
                 games,
-                quests: QuestList::load(),
+                quests: QuestList::load(&cc.egui_ctx),
                 runner: QuestRunner::new(default_game),
                 tab: Tab::Quests,
                 lang: Lang::load(),
@@ -133,6 +133,7 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.games.poll_refresh();
         self.runner.tick(ctx, self.lang);
 
         egui::CentralPanel::default()
