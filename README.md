@@ -5,24 +5,22 @@
 <h1 align="center">Discord Quest Runner</h1>
 
 <p align="center">
-  A fast, lightweight native Windows desktop app written in Rust (<code>eframe</code> / <code>egui</code>) to track active Discord Orbs quests and complete desktop play quests without downloading or installing full games.
+  <strong>Discord Quest Runner</strong> is a Windows app that can complete supported Discord gaming quests without downloading, installing, or launching the actual games.
 </p>
+
+The app simulates running the required game so Discord can count the simulated playtime toward a quest even when you are not actually playing.
 
 ## Features
 
-- **Active Orbs Quest Feed (`Quests`)**
-  - Displays current Orbs quests with reward amounts, region filtering (persisted in Windows Registry), and a campaign expiration bar (`Ends in: ...`).
-  - One-click **Launch** (`▶ Launch`) automatically matches the quest's game in the catalog and sets the timer to the quest duration + 1 minute buffer (or click `⚙` to customize).
-  - Track progress with **Completed** checkboxes (automatically checked when a timer finishes, sorted to the bottom of the list, and cleared when you click **Refresh**).
-- **Concurrent Game Runner (`Launch`)**
-  - Run multiple games simultaneously — each with its own isolated process, countdown timer, and live progress bar.
-  - Adjustable timer presets (`16 min`, `31 min`, `−1 min` / `+1 min`) and clean **Stop** / **Stop all** process tree termination (also cleans up automatically on app exit).
-  - Includes a **Remove temp files** button to clean up temporary `cmd.exe` copies from `fake_games/`.
-- **10,400+ Detectable Games Catalog (`Games`)**
-  - Bundled database of detectable Windows games and their expected `.exe` paths, searchable by title or executable name.
-  - **Refresh catalog** pulls the latest detectable Windows titles directly from Discord's public API and caches them locally in `%LOCALAPPDATA%\DiscordQuestRunner`.
-- **English & Russian UI (`Settings`)**
-  - Defaults to **English**, with instant switching between **English** and **Русский** saved across restarts.
+- Complete supported gaming quests without installing the games.
+- View available quests, rewards, and deadlines.
+- Search for games by name or executable name.
+- Automatically refresh the quest list and game catalog on startup. Both can also be refreshed manually.
+- Switch between English and Russian. English is the default.
+
+Once Discord marks a quest complete, you can claim the reward directly in Discord.
+
+**Note:** The app does not guarantee completion of all quests and is not officially affiliated with Discord.
 
 ## Screenshots
 
