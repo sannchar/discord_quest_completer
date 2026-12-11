@@ -5,6 +5,12 @@
 <h1 align="center">Discord Quest Runner</h1>
 
 <p align="center">
+  <a href="https://github.com/sannchar/discord_quest_completer/releases/latest/download/DiscordQuestRunner.exe">
+    <img src="docs/download-windows.png" width="246" height="46" alt="Download Discord Quest Runner for Windows">
+  </a>
+</p>
+
+<p align="center">
   <strong>Discord Quest Runner</strong> is a Windows app that can complete supported Discord gaming quests without downloading, installing, or launching the actual games.
 </p>
 
